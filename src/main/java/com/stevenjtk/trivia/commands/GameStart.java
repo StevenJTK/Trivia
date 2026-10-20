@@ -76,28 +76,11 @@ public class GameStart extends ListenerAdapter {
 
     public void onResponse(MessageReceivedEvent event) {
         if (event.getAuthor().isBot()) return;
+        long userId = event.getAuthor().getIdLong();
 
-        String message = event.getMessage().getContentRaw().trim().toLowerCase().replaceAll("[^a-zA-Z0-9 ]", " ");
+        String reply = triviaService.handleGame(userId, event.getMessage().getContentRaw());
+        if (reply == null) return;
 
-        TriviaStart activeGame = activePlayer.get(getMessageEventUserId(event));
-        if (activeGame == null) return;
-
-        TriviaQuestion question = activeGame.getQuestions().get(0);
-        String correctAnswer = question.getCorrectAnswer().toLowerCase().replaceAll("[^a-zA-Z0-9]", " ");
-
-
-        if (message.equals(correctAnswer)) {
-            event.getChannel().sendMessage(event.getAuthor().getAsMention() + " Correct!").queue();
-            activePlayer.remove(getMessageEventUserId(event));
-            triviaService.endGame(getMessageEventUserId(event));
-
-        } else if (message.equals("answer")) {
-            event.getChannel().sendMessage(event.getAuthor().getAsMention() + "The answer is: " + question.getCorrectAnswer()).queue();
-            activePlayer.remove(getMessageEventUserId(event));
-            triviaService.endGame(getMessageEventUserId(event));
-
-        } else {
-            event.getChannel().sendMessage(event.getAuthor().getAsMention() + "Incorrect! Try again or write !answer to give up.").queue();
-        }
+        event.getChannel().sendMessage(event.getAuthor().getAsMention() + " " + reply).queue();
     }
 }

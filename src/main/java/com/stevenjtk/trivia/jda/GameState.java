@@ -10,7 +10,8 @@ public class GameState {
     private final long playerId;
     private final List<TriviaQuestion> questions;
     private int currentIndex = 0;
-    private int score = 0;
+    private int attempts = 0;
+    private static final int MAX_ATTEMPTS = 2;
 
     public GameState(long playerId, List<TriviaQuestion> questions) {
         this.playerId = playerId;
@@ -21,24 +22,15 @@ public class GameState {
         return questions.get(currentIndex);
     }
 
-    public boolean answer(String answer) {
-        TriviaQuestion q = getQuestions();
-        boolean correct = q.getCorrectAnswer().equals(answer);
-
-        if(correct) score++;
-        currentIndex++;
-        return correct;
+    public int attempts() {
+        return attempts++;
     }
 
-    public boolean isFinished() {
-        return currentIndex >= questions.size();
+    public int getAttempts() {
+        return attempts();
     }
 
-    public int getScore() {
-        return this.score;
-    }
-
-    public long getPlayerId() {
-        return this.playerId;
+    public boolean maxAttempts() {
+        return attempts >= MAX_ATTEMPTS;
     }
 }

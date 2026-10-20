@@ -78,6 +78,35 @@ public class TriviaService {
         return answers;
     }
 
+    public String handleGame(long userId, String input) {
+        GameState state = activeGames.get(userId);
+        if (state == null) return null;
+
+        String correctAnswer = state.getQuestions().getCorrectAnswer();
+        String attempt = input.trim().toLowerCase().replaceAll("[^a-zA-Z0-9 ]", " ");
+
+        // Remove this once near deployment - keep it for dev testing purposes, but it is pointless from a user perspective
+        if (attempt.equals("answer")) {
+            endGame(userId);
+            return "The answer is: " + correctAnswer;
+        }
+
+        if (attempt.equals(correctAnswer.trim().toLowerCase().replaceAll("[^a-zA-Z0-9 ]", " "))) {
+            endGame(userId);
+            return "Correct!";
+        }
+
+        state.attempts();
+
+        if (state.maxAttempts()) {
+            endGame(userId);
+            return "You've ran out of attempts! The answer was: " + correctAnswer;
+        }
+
+        return "Incorrect! Try again, you have " + state.getAttempts() + " attempt remaining.";
+
+    }
+
     public void endGame(long userId) {
         logger.info("User {} has ended the game", userId);
         activeGames.remove(userId);
