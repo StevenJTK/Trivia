@@ -5,6 +5,7 @@ import com.stevenjtk.trivia.dto.TriviaQuestion;
 import com.stevenjtk.trivia.dto.TriviaStart;
 import com.stevenjtk.trivia.jda.GameState;
 
+import net.dv8tion.jda.api.interactions.callbacks.IReplyCallback;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
@@ -21,7 +22,12 @@ public class TriviaService {
     private final RestTemplate restTemplate;
     private static final String API_URL = "https://the-trivia-api.com/v2/questions"; // Refactor and move it to dedicated package
     private final Map<Long, GameState> activeGames = new ConcurrentHashMap<>();
+    private final Map<Long, TriviaStart> activePlayer = new ConcurrentHashMap<>();
     private static final Logger logger = LoggerFactory.getLogger(TriviaService.class);
+
+     /* Things to add:
+    Multiple players at once causes a lot of clutter and confusion - see if you can create a seperate GUI for each player
+     */
 
     @Autowired
     public TriviaService(RestTemplate restTemplate) {
@@ -32,7 +38,49 @@ public class TriviaService {
         return activeGames.containsKey(userId);
     }
 
-    public TriviaStart startGame(long userId, long channelId) {
+    private Long getEventUserId(IReplyCallback event) {
+        return event.getUser().getIdLong();
+    }
+
+    public List<TriviaQuestion> getQuestions() {
+        TriviaQuestion[] questions = restTemplate.getForObject(API_URL, TriviaQuestion[].class);
+        logger.info("Fetching questions from API");
+        return questions != null ? Arrays.asList(questions) : List.of();
+    }
+
+    public List<String> shuffleAnswers(TriviaQuestion question, long userId) {
+        List<String> answers = new ArrayList<>();
+
+        answers.add(question.getCorrectAnswer());
+        if (question.getIncorrectAnswers() != null) {
+            answers.addAll(question.getIncorrectAnswers());
+        }
+        logger.debug("Question '{}' shuffled for user {}", question.getQuestion().getText(), userId);
+        Collections.shuffle(answers);
+        return answers;
+    }
+
+    /***************************************GAMEPLAY LOGIC*********************************************************/
+
+    public void onRequest(long userId, IReplyCallback event) {
+        TriviaStart result = onGameStart(userId, event.getChannelIdLong());
+
+        activePlayer.put(getEventUserId(event), result);
+        activeGames.put(getEventUserId(event), new GameState(getEventUserId(event), result.getQuestions()));
+
+        TriviaQuestion question = result.getQuestions().get(0);
+        List<String> options = result.getOptions().get(question);
+
+        StringBuilder message = new StringBuilder();
+        message.append("Question: ").append(question.getQuestion().getText()).append("\n");
+        message.append("Options:\n");
+        for (int i = 0; i < options.size(); i++) {
+            message.append(i + 1).append(". ").append(options.get(i)).append("\n");
+        }
+        event.getHook().sendMessage(message.toString()).queue();
+    }
+
+    public TriviaStart onGameStart(long userId, long channelId) {
         if (activeGames.containsKey(userId)) {
             logger.info("User {} tried to answer a question while already having an active game session", userId);
             return TriviaStart.error("You already have a game session. Type answer if you want to give up");
@@ -60,25 +108,7 @@ public class TriviaService {
         return TriviaStart.success(questions, optionsMap);
     }
 
-    public List<TriviaQuestion> getQuestions() {
-        TriviaQuestion[] questions = restTemplate.getForObject(API_URL, TriviaQuestion[].class);
-        logger.info("Fetching questions from API");
-        return questions != null ? Arrays.asList(questions) : List.of();
-    }
-
-    public List<String> shuffleAnswers(TriviaQuestion question, long userId) {
-        List<String> answers = new ArrayList<>();
-
-        answers.add(question.getCorrectAnswer());
-        if (question.getIncorrectAnswers() != null) {
-            answers.addAll(question.getIncorrectAnswers());
-        }
-        logger.debug("Question '{}' shuffled for user {}", question.getQuestion().getText(), userId);
-        Collections.shuffle(answers);
-        return answers;
-    }
-
-    public String handleGame(long userId, String input) {
+    public String onActiveGame(long userId, String input) {
         GameState state = activeGames.get(userId);
         if (state == null) return null;
 
@@ -97,7 +127,7 @@ public class TriviaService {
         }
 
         state.attempts();
-
+        // ignores 2nd attempt regardless if user gets it correct
         if (state.maxAttempts()) {
             endGame(userId);
             return "You've ran out of attempts! The answer was: " + correctAnswer;

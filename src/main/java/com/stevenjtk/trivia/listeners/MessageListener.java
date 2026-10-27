@@ -23,9 +23,6 @@ public class MessageListener extends ListenerAdapter {
     @Autowired
     GameStart gameStart;
 
-    @Autowired
-    MessageBuilder messageBuilder;
-
     @Override
     public void onGuildReady(GuildReadyEvent event) {
         Guild guild = event.getGuild();
@@ -46,7 +43,8 @@ public class MessageListener extends ListenerAdapter {
     @Override
     public void onButtonInteraction(ButtonInteractionEvent event) {
         if (event.getComponentId().equals("play")) {
-            gameStart.onGameStart(event);
+            long userId = event.getIdLong();
+            gameStart.onGameStart(event, userId);
         }
     }
 
