@@ -44,7 +44,7 @@ public class MessageListener extends ListenerAdapter {
     public void onButtonInteraction(ButtonInteractionEvent event) {
         if (event.getComponentId().equals("play")) {
             long userId = event.getIdLong();
-            gameStart.onGameStart(event, userId);
+            gameStart.onRequest(event, userId);
         }
     }
 

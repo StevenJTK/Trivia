@@ -13,7 +13,7 @@ public class GameStart extends ListenerAdapter {
     @Autowired
     TriviaService triviaService;
 
-    public void onGameStart(IReplyCallback event, long userId) {
+    public void onRequest(IReplyCallback event, long userId) {
         if (event.getUser().isBot()) return;
         {
             event.deferReply().queue();
