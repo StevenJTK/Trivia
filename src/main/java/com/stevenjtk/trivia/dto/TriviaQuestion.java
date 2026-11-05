@@ -6,7 +6,7 @@ import com.stevenjtk.trivia.enums.Difficulty;
 import java.util.List;
 
 /**
- * Behaves as the Question Model that the API has requested
+ * Question Model from Trivia API
  * Link: https://the-trivia-api.com/docs/v2/
  */
 
@@ -20,7 +20,6 @@ public class TriviaQuestion {
     private String correctAnswer;
     private List<String> incorrectAnswers;
     private String type;
-
 
 
     public Category getCategory() {
@@ -70,21 +69,27 @@ public class TriviaQuestion {
     public void setTags(List<String> tags) {
         this.tags = tags;
     }
+
     public void setDifficulty(Difficulty difficulty) {
         this.difficulty = difficulty;
     }
+
     public void setNiche(boolean isNiche) {
         this.isNiche = isNiche;
     }
+
     public void setQuestion(Question question) {
         this.question = question;
     }
+
     public void setCorrectAnswer(String correctAnswer) {
         this.correctAnswer = correctAnswer;
     }
+
     public void setIncorrectAnswers(List<String> incorrectAnswers) {
         this.incorrectAnswers = incorrectAnswers;
     }
+
     public void setType(String type) {
         this.type = type;
     }

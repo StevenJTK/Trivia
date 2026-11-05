@@ -136,14 +136,12 @@ public class TriviaService {
         }
 
         state.attempts();
-        // ignores 2nd attempt regardless if user gets it correct
         if (state.maxAttempts()) {
             endGame(userId);
             return "You've ran out of attempts! The answer was: " + correctAnswer;
         }
-
+        
         return "Incorrect! Try again, you have " + state.getAttempts() + " attempt remaining.";
-
     }
 
     public void endGame(long userId) {
