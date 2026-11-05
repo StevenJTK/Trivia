@@ -3,8 +3,11 @@ package com.stevenjtk.trivia.service;
 import com.stevenjtk.trivia.dto.TriviaQuestion;
 
 import com.stevenjtk.trivia.dto.TriviaStart;
+import com.stevenjtk.trivia.entity.Player;
 import com.stevenjtk.trivia.jda.GameState;
 
+import com.stevenjtk.trivia.repository.UserRepository;
+import jakarta.transaction.Transactional;
 import net.dv8tion.jda.api.interactions.callbacks.IReplyCallback;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -34,6 +37,9 @@ public class TriviaService {
         this.restTemplate = restTemplate;
     }
 
+    @Autowired
+    UserRepository userRepository;
+
     public boolean hasActiveGame(long userId) {
         return activeGames.containsKey(userId);
     }
@@ -58,6 +64,14 @@ public class TriviaService {
         logger.debug("Question '{}' shuffled for user {}", question.getQuestion().getText(), userId);
         Collections.shuffle(answers);
         return answers;
+    }
+
+    @Transactional
+    public void incrementWin(long discordId, int wins) {
+        Player player = userRepository.findByDiscordId(discordId).orElseGet(() ->
+                userRepository.save(new Player(discordId)));
+        player.setWins(player.getWins() + wins);
+        userRepository.save(player);
     }
 
     /***************************************GAMEPLAY LOGIC*********************************************************/
@@ -115,14 +129,9 @@ public class TriviaService {
         String correctAnswer = state.getQuestions().getCorrectAnswer();
         String attempt = input.trim().toLowerCase().replaceAll("[^a-zA-Z0-9 ]", " ");
 
-        // Remove this once near deployment - keep it for dev testing purposes, but it is pointless from a user perspective
-        if (attempt.equals("answer")) {
-            endGame(userId);
-            return "The answer is: " + correctAnswer;
-        }
-
         if (attempt.equals(correctAnswer.trim().toLowerCase().replaceAll("[^a-zA-Z0-9 ]", " "))) {
             endGame(userId);
+            incrementWin(userId, 1);
             return "Correct!";
         }
 
