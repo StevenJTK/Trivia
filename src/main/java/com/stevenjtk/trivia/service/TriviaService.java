@@ -67,9 +67,9 @@ public class TriviaService {
     }
 
     @Transactional
-    public void incrementWin(long discordId, int wins) {
+    public void incrementWin(String name, int wins, long discordId) {
         Player player = userRepository.findByDiscordId(discordId).orElseGet(() ->
-                userRepository.save(new Player(discordId)));
+                userRepository.save(new Player(name, 0, discordId)));
         player.setWins(player.getWins() + wins);
         userRepository.save(player);
     }
@@ -122,7 +122,7 @@ public class TriviaService {
         return TriviaStart.success(questions, optionsMap);
     }
 
-    public String onActiveGame(long userId, String input) {
+    public String onActiveGame(long userId, String input, String name) {
         GameState state = activeGames.get(userId);
         if (state == null) return null;
 
@@ -131,7 +131,7 @@ public class TriviaService {
 
         if (attempt.equals(correctAnswer.trim().toLowerCase().replaceAll("[^a-zA-Z0-9 ]", " "))) {
             endGame(userId);
-            incrementWin(userId, 1);
+            incrementWin(name, 1, userId);
             return "Correct!";
         }
 
@@ -140,7 +140,7 @@ public class TriviaService {
             endGame(userId);
             return "You've ran out of attempts! The answer was: " + correctAnswer;
         }
-        
+
         return "Incorrect! Try again, you have " + state.getAttempts() + " attempt remaining.";
     }
 

@@ -24,8 +24,9 @@ public class GameStart extends ListenerAdapter {
     public void onResponse(MessageReceivedEvent event) {
         if (event.getAuthor().isBot()) return;
         long userId = event.getAuthor().getIdLong();
+        String name = event.getAuthor().getName();
 
-        String reply = triviaService.onActiveGame(userId, event.getMessage().getContentRaw());
+        String reply = triviaService.onActiveGame(userId, event.getMessage().getContentRaw(), name);
         if (reply == null) return;
 
         event.getChannel().sendMessage(event.getAuthor().getAsMention() + " " + reply).queue();
